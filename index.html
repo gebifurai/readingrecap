@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What I Read in a Month</title>
+<meta name="description" content="Generate a summary of books you've read in a month into a library card you can share!">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='22' rx='2' fill='%23f1e3bd'/%3E%3Cpath d='M9 8h14M9 13h14' stroke='%238c1d35' stroke-width='2'/%3E%3Cpath d='M3 18h8a5 5 0 0 0 10 0h8v12H3z' fill='%238c1d35'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Turns a month of reading into a vintage library card image. A reader adds books or fills in a CSV template, picks a month and card colour, then saves a tall PNG to share. Looks like an old due-date card tucked in a book pocket. Also a reading receipt generator, monthly book recap or reading wrap-up maker.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Bevan&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6d5dc,#2b161d);--panel:light-dark(#fffaf0,#3a222a);--ink:light-dark(#3b1420,#f8e6e4);--mut:light-dark(#7a4a57,#d0a9b0);--line:light-dark(#dfbcc3,#5e3b45);--go:light-dark(#8c1d35,#f3b7c3);--on:light-dark(#fff,#3b1420)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Archivo Narrow","Arial Narrow",Arial,sans-serif;overflow-x:clip}
+h1{font:400 clamp(32px,5vw,46px)/1.05 Bevan,Georgia,serif;margin:0}h2{font-size:21px;margin:0}p{margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:6px 12px;width:100%}
+button{width:auto;cursor:pointer}.go{background:var(--go);color:var(--on);border-color:transparent;font-weight:700}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}.mut{color:var(--mut);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:grid;gap:3px;font-size:15px;color:var(--mut)}label>*{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1180px;margin:auto;padding:28px max(16px,3vw) 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:32px;align-items:start}
+.form{display:grid;gap:24px}.pre{position:sticky;top:16px;display:grid;gap:12px;order:2}canvas{width:100%;height:auto;display:block;}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}section{display:grid;gap:12px}
+.sw{display:flex;gap:10px;flex-wrap:wrap}.sw button{display:flex;gap:8px;align-items:center}.sw i{width:22px;height:22px;border-radius:3px;border:1px solid #0003}[aria-pressed=true]{outline:2px solid var(--go)}
+.bk{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:10px}.bk.off{opacity:.72}
+.dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}.chk{display:flex;gap:8px;align-items:center;min-height:44px}.chk input{width:20px;min-height:20px;height:20px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.pre{order:0;position:static;max-width:430px;width:100%;margin:auto}}
+@media(max-width:480px){.dates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+<div class="pre"><canvas id="cv" width="1240" height="2590" role="img" aria-label="Library card preview"></canvas><button class="go" id="save">Save image</button><p class="mut" id="msg" role="status">PNG with a transparent background, so you can place it on any photo.</p></div>
+<div class="form">
+<header><h1>What I Read in a Month</h1><p style="margin-top:8px">Generate a summary of books you've read in a month into a library card you can share!</p></header>
+<section><div class="two"><label>Member<input id="member" maxlength="32" placeholder="Your name" autocomplete="name"></label><label>Month<input type="month" id="month"></label></div>
+<div><p class="mut" style="margin-bottom:6px">Card colour</p><div class="sw" id="sw"></div></div></section>
+<section><div class="row" style="justify-content:space-between"><h2>Books</h2><div class="row"><button id="add">Add a book</button><button id="imp">Import CSV</button><button id="tpl">Get CSV template</button></div></div><input type="file" id="file" accept=".csv,text/csv" hidden>
+<p class="mut" id="note">Add books here, or fill in the template and import it. Leave Finished empty if you are still reading. Your list stays in this browser.</p>
+<p id="smp" class="mut" hidden><b>These are sample books.</b> Choose "Start with an empty card" to add your own.</p>
+<div id="list" style="display:grid;gap:12px"></div></section>
+<section><h2>Total days with reading</h2><p class="mut" id="auto"></p><label>Change it if you skipped days<input type="number" id="total" min="0" max="999" inputmode="numeric"></label></section>
+<div class="row"><button id="clear">Start with an empty card</button><button id="undo" hidden>Undo</button></div>
+</div></main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),DAY=864e5,KEY='readingrecap-v1';
+const T={manila:{n:'Manila',card:'#f1e3bd',ink:'#8c1d35',line:'#55779b',pocket:'#dcc497'},blue:{n:'Library blue',card:'#8fbce6',ink:'#1c2a4a',line:'#2c4a7c',pocket:'#dccab0'},pink:{n:'Pink',card:'#f7cdd6',ink:'#8a1b3f',line:'#a8506c',pocket:'#f0dca8'},butter:{n:'Butter',card:'#fbeaa4',ink:'#2f5547',line:'#5b8a78',pocket:'#efc3cd'}};
+const sample=()=>{const n=new Date(),y=n.getFullYear(),m=n.getMonth(),at=(k,d)=>new Date(Date.UTC(y,m+k,d)).toISOString().slice(0,10);return{month:at(0,1).slice(0,7),theme:'manila',total:'',demo:true,books:[
+{t:'Pride and Prejudice',a:'Jane Austen',s:at(-1,24),e:at(0,3),f:true,d:''},
+{t:'Frankenstein',a:'Mary Shelley',s:at(0,5),e:at(0,10),f:true,d:''},
+{t:'The Secret Garden',a:'Frances Hodgson Burnett',s:at(0,9),e:at(0,16),f:true,d:''},
+{t:'Little Women',a:'Louisa May Alcott',s:at(0,18),e:at(0,21),f:false,d:''}]}};
+let S,old=null;
+const num=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?Date.parse(s)/DAY:null,iso=n=>new Date(n*DAY).toISOString().slice(0,10); // date-only maths, all in UTC
+const span=()=>{const[y,m]=S.month.split('-').map(Number);return[Date.UTC(y,m-1,1)/DAY,Date.UTC(y,m,0)/DAY]};
+const mname=()=>{const[y,m]=S.month.split('-');return new Date(+y,m-1,1).toLocaleDateString('en-GB',{month:'long'})};
+// a book is on the card if it was read in the chosen month; its days count from its very first day,
+// even if that was in an earlier month, up to the end of the chosen month
+const part=b=>{const[a,z]=span(),s=num(b.s)??num(b.e),e=num(b.e)??s;if(s==null)return b.d!==''?{n:+b.d,lo:1,hi:0,still:!b.f}:null;if(e<a||s>z)return null;const hi=Math.min(z,e);return{n:b.d!==''?Math.min(+b.d,hi-s+1):hi-s+1,lo:s,hi,still:!b.f||e>z}};
+function calc(){const L=S.books.map(b=>({b,p:part(b)})).filter(x=>x.p&&x.b.t),set=new Set();for(const{p}of L)for(let i=p.lo;i<=p.hi;i++)set.add(i);
+const loose=L.filter(x=>x.p.lo>x.p.hi).reduce((s,x)=>s+x.p.n,0),auto=set.size+loose;L.sort((x,y)=>y.p.n-x.p.n);
+return{L,auto,total:S.total===''?auto:+S.total,fin:L.filter(x=>!x.p.still).length,top:L.length?L.filter(x=>x.p.n===L[0].p.n):[]}}
+// ---------- drawing ----------
+const g=$('cv').getContext('2d'),E='"Special Elite","Courier New",monospace',N='"Archivo Narrow","Arial Narrow",Arial,sans-serif',V='Bevan,Georgia,serif';
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),d=x.createImageData(256,256),r=rnd(7);for(let i=0;i<d.data.length;i+=4){const v=r()<.5?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=r()*17}x.putImageData(d,0,0);return c})();
+const txt=(s,x,y,f,c,al='left')=>{g.font=f;g.fillStyle=c;g.textAlign=al;g.fillText(s,x,y)};
+const line=(x1,y,x2,c,w=2,dash=[])=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.setLineDash([])};
+const fit=(s,w,size,fam,wt='')=>{do{g.font=`${wt} ${size}px ${fam}`;if(g.measureText(s).width<=w)break}while(--size>18);return g.font};
+const wrap=(s,w,max)=>{const o=[];let l='';for(const k of s.split(/\s+/)){const t=l?l+' '+k:k;if(l&&g.measureText(t).width>w){o.push(l);l=k}else l=t}o.push(l);if(o.length>max){o.length=max;o[max-1]+='…'}return o.map(t=>{while(t.length>3&&g.measureText(t).width>w)t=t.replace(/.…?$/,'')+'…';return t})};
+const paper=(path,c,sh)=>{g.save();g.shadowColor='#2a120a66';g.shadowBlur=sh;g.shadowOffsetY=sh/3;g.fillStyle=c;g.fill(path);g.restore();g.save();g.clip(path);g.fillStyle=g.createPattern(grain,'repeat');g.fillRect(0,0,1080,2020);g.restore()};
+const box=(x,y,w,h,r=8)=>{const p=new Path2D();p.roundRect(x,y,w,h,r);return p};
+function stamp(cx,cy,c){const k=document.createElement('canvas');k.width=k.height=300;const x=k.getContext('2d');x.translate(150,150);x.strokeStyle=x.fillStyle=c;x.textAlign='center';x.lineWidth=6;x.beginPath();x.arc(0,0,134,0,7);x.stroke();x.lineWidth=3;x.beginPath();x.arc(0,0,92,0,7);x.stroke();
+ x.font='700 28px '+N;const ring=(s,mid,up)=>{const st=.215;[...s].forEach((ch,i)=>{const a=mid+(up?1:-1)*(i-(s.length-1)/2)*st;x.save();x.rotate(a);x.translate(0,up?-104:122);x.fillText(ch,0,0);x.restore()})};ring('READ & RETURNED',0,true);ring('ON TIME',0,false);
+ x.font='54px '+E;x.fillText(mname().slice(0,3).toUpperCase(),0,8);x.font='36px '+E;x.fillText(S.month.slice(0,4),0,50);
+ x.globalCompositeOperation='destination-out';const r=rnd(99);for(let i=0;i<520;i++){x.globalAlpha=r()*.8;x.beginPath();x.arc(r()*300-150,r()*300-150,r()*2.6,0,7);x.fill()}
+ g.save();g.translate(cx,cy);g.rotate(-.2);g.globalAlpha=.85;g.globalCompositeOperation='multiply';g.drawImage(k,-135,-135,270,270);g.restore()}
+function draw(){const c=T[S.theme],R=calc(),ink='#332a26',rd=c.ink;g.setTransform(1,0,0,1,0,0);
+ // only the card and its pocket are drawn; everything around them stays transparent
+ g.clearRect(0,0,1240,2590);g.setTransform(4/3,0,0,4/3,-52*4/3,-64*4/3);
+ // back of pocket, then the card
+ paper(box(92,1566,850,400,4),c.pocket,16);
+ const X=122,W=790,Z=X+W,m1=X+262,m2=Z-150;paper(box(X,104,W,1750,14),c.card,22);
+ txt('LIBRARY CARD',X+W/2,232,fit('LIBRARY CARD',W-90,88,V),rd,'center');line(X,268,Z,c.line,3);
+ txt('TITLE',X+22,300,'700 24px '+N,rd);const ti="This Month's Read";txt(ti,X+W/2,362,fit(ti,W-60,60,E),ink,'center');line(X,396,Z,c.line,3);
+ txt('MEMBER',X+22,428,'700 24px '+N,rd);const me=(S.member||'').trim();if(me)txt(me,X+W/2,468,fit(me,W-280,46,E),ink,'center');
+ g.translate(0,90);line(X,396,Z,c.line,3);line(X,404,Z,c.line,3); // everything below sits under the member line
+ g.globalAlpha=.1;g.fillStyle=c.line;g.fillRect(X,406,W,56);g.globalAlpha=1;
+ txt('AUTHOR',X+22,444,'700 27px '+N,rd);txt('TITLE',m1+18,444,'700 27px '+N,rd);txt('DAYS',(m2+Z)/2,444,'700 27px '+N,rd,'center');line(X,462,Z,c.line,3);
+ const cap=8,extra=R.L.length>cap?R.L.length-cap+1:0,rows=extra?R.L.slice(0,cap-1):R.L,n=Math.max(6,rows.length+(extra?1:0)),rh=588/n,top=462,r=rnd(31);
+ for(let i=0;i<n;i++){const y=top+rh*i,b=rows[i];line(X,y+rh,Z,c.line,2,[2,5]);if(!b){if(extra&&i===rows.length)txt(`and ${extra} more books`,m1+18,y+rh/2+10,'30px '+E,ink);continue}
+  const two=rh>84,cell=(s,x,w,sz,fam)=>{do g.font=sz+'px '+fam;while(wrap(s,w,9).length>2&&--sz>19);const L=wrap(s,w,2),lh=sz*.98;L.forEach((t,j)=>txt(t,x,y+rh/2+sz*.32+(j-(L.length-1)/2)*lh,sz+'px '+fam,ink))};
+  g.save();g.translate(0,(r()-.5)*4);cell(b.b.a,X+22,m1-X-36,two?29:26,E);cell(b.b.t,m1+18,m2-m1-34,two?32:28,E);txt(String(b.p.n),(m2+Z)/2,y+rh/2+(b.p.still?4:14),'42px '+E,ink,'center');if(b.p.still)txt('still reading',(m2+Z)/2,y+rh/2+29,'700 21px '+N,rd,'center');g.restore()}
+ g.strokeStyle=rd;g.globalAlpha=.45;g.lineWidth=2;for(const x of[m1,m2]){g.beginPath();g.moveTo(x,406);g.lineTo(x,1050);g.stroke()}g.globalAlpha=1;
+ line(X,1050,Z,c.line,3);line(X,1058,Z,c.line,3);
+ [['Books opened',R.L.length],['Books finished',R.fin],['Days spent reading',R.total]].forEach(([a,b],i)=>{const y=1112+i*62;txt(a,X+22,y,'34px '+E,ink);txt(String(b),(m2+Z)/2,y,'42px '+E,rd,'center');line(X,y+16,Z,c.line,2,[2,5])});
+ if(R.top.length){txt('MOST TIME WITH',X+22,1292,'700 24px '+N,rd);const s=R.top[0].b.t+(R.top.length>1?` (tied with ${R.top.length-1})`:'');g.font='34px '+E;wrap(s,W-300,2).forEach((t,i)=>txt(t,X+22,1336+i*40,g.font,ink))}
+ // pocket front with a thumb notch
+ const p=new Path2D(),py=1530;p.moveTo(92,py);p.lineTo(400,py);p.arc(517,py,117,Math.PI,0,true);p.lineTo(942,py);p.lineTo(942,1876);p.lineTo(92,1876);p.closePath();paper(p,c.pocket,18);
+ txt('THANK YOU FOR READING',517,1722,fit('THANK YOU FOR READING',700,46,N,'700'),ink,'center');line(457,1746,577,ink,2);txt('Come back next month!',517,1790,'32px '+E,ink,'center');txt('@nurityasari (on tiktok)',517,1838,'16px '+E,ink,'center');
+ stamp(768,1391,rd);
+ $('smp').hidden=!S.demo;$('auto').textContent=`${R.auto} ${R.auto===1?'day':'days'} from your book dates. Days when you read two books count once.`;$('total').placeholder=R.auto;
+ $('cv').setAttribute('aria-label',`Library card: ${R.L.length} books opened, ${R.fin} finished, ${R.total} days spent reading`)}
+// ---------- form ----------
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const info=b=>{const p=part(b);return p?`${p.n} ${p.n===1?'day':'days'}${p.still?', still reading':''}`:`Not on this card: no dates in ${mname()}`};
+function list(){$('list').innerHTML=S.books.map((b,i)=>`<div class="bk ${part(b)?'':'off'}" data-i="${i}"><div class="two"><label>Title<input id="t${i}" data-k="t" value="${esc(b.t)}" maxlength="120"></label><label>Author<input id="a${i}" data-k="a" value="${esc(b.a)}" maxlength="80"></label></div><div class="dates"><label>First day<input type="date" id="s${i}" data-k="s" value="${esc(b.s)}"></label><label>Last day read<input type="date" id="e${i}" data-k="e" value="${esc(b.e)}"></label><label>Days, if you skipped some<input type="number" min="0" max="999" id="d${i}" data-k="d" value="${esc(b.d)}"></label></div><div class="row" style="justify-content:space-between"><label class="chk"><input type="checkbox" id="f${i}" data-k="f" ${b.f?'checked':''}>Finished</label><span class="mut" data-info>${info(b)}</span><button data-del="${i}" aria-label="Remove ${esc(b.t||'book')}">Remove</button></div></div>`).join('')||'<p>No books yet. Add one or import a CSV.</p>'}
+function form(){for(const k of['member','month','total'])$(k).value=S[k]??'';$('sw').innerHTML=Object.entries(T).map(([k,v])=>`<button data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:${v.card}"></i>${v.n}</button>`).join('');list()}
+const all=()=>{form();draw();save()};
+for(const k of['member','month','total'])$(k).addEventListener('input',e=>{const v=e.target.value;if(k==='month'){if(!/^\d{4}-\d\d$/.test(v))return;S.total='';$('total').value=''}S[k]=v;draw();save();if(k==='month')list()});
+$('list').addEventListener('input',e=>{const c=e.target.closest('.bk'),k=e.target.dataset.k;if(!c||!k)return;const b=S.books[c.dataset.i];S.demo=false;b[k]=k==='f'?e.target.checked:e.target.value;c.querySelector('[data-info]').textContent=info(b);c.classList.toggle('off',!part(b));draw();save()});
+const keep=()=>{old=JSON.stringify(S);$('undo').hidden=false};
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.t){S.theme=d.t;all()}else if(d.del){keep();S.books.splice(+d.del,1);all()}
+ else if(t.id==='add'){S.demo=false;S.books.unshift({t:'',a:'',s:'',e:'',f:false,d:''});all();$('t0').focus()}
+ else if(t.id==='imp')$('file').click();else if(t.id==='clear'){keep();S.books=[];S.total='';S.demo=false;all()}
+ else if(t.id==='undo'&&old){S=JSON.parse(old);old=null;t.hidden=true;all()}else if(t.id==='save')png();else if(t.id==='tpl')tpl()});
+function csv(s){const o=[[]];let f='',q=false;s=s.replace(/^\uFEFF/,'');const top=s.split('\n')[0],sep=(top.match(/;/g)||[]).length>(top.match(/,/g)||[]).length?';':',';for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===sep){o[o.length-1].push(f);f=''}else if(c==='\n'){o[o.length-1].push(f.replace(/\r$/,''));f='';o.push([])}else f+=c}o[o.length-1].push(f);return o.filter(r=>r.some(x=>x.trim()))}
+let monthFirst=false;const when=s=>{s=(s||'').split('→')[0].trim();if(!s)return'';let m=s.match(/^(\d{4})[-/](\d\d?)[-/](\d\d?)/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=s.match(/^(\d\d?)[-/.](\d\d?)[-/.](\d{4})/);if(m){const[d,o]=monthFirst?[m[2],m[1]]:[m[1],m[2]];return +o>12||+d>31?'':`${m[3]}-${o.padStart(2,'0')}-${d.padStart(2,'0')}`}const d=new Date(s);return isNaN(d)?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+$('file').addEventListener('change',async e=>{const F=e.target.files[0];e.target.value='';if(!F)return;const R=csv(await F.text()),h=(R.shift()||[]).map(x=>x.trim().toLowerCase()),at=k=>h.indexOf(k),v=(r,k)=>at(k)<0?'':(r[at(k)]||'').trim();
+ if(at('title')<0){$('note').textContent='That file has no Title column, so nothing was imported. Use the CSV template and try again.';return}
+ const ds=R.flatMap(r=>[v(r,'started'),v(r,'finished')]).map(x=>x.match(/^(\d\d?)[-/.](\d\d?)[-/.]\d{4}/)).filter(Boolean);monthFirst=ds.some(m=>+m[2]>12)&&!ds.some(m=>+m[1]>12);
+ keep();S.demo=false;S.total='';S.books=R.filter(r=>v(r,'title')).map(r=>{const s=when(v(r,'started')),fd=when(v(r,'finished')),n=parseInt(v(r,'days read'))||0,f=!!fd||/^(finished|done|read)$/i.test(v(r,'status'));
+  const e=fd||(s&&n?iso(num(s)+n-1):s),full=s&&e?num(e)-num(s)+1:0;return{t:v(r,'title'),a:v(r,'author'),s,e,f,d:n&&full&&n<full?String(n):''}});
+ const g=S.books.filter(b=>b.d!=='').length;all();$('note').textContent=`Imported ${S.books.length} ${S.books.length===1?'book':'books'}.`+(g?` ${g} had skipped days, so check their day counts.`:'')});
+// inside Claude the file goes through its save dialog; on a normal site it is a plain download
+let dl=null;window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
+async function give(name,blob,share){
+ if(dl)return dl.save({filename:name,data:blob});
+ const F=new File([blob],name,{type:blob.type}); // on phones the share sheet can save straight to Photos
+ if(share&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[F]}))return navigator.share({files:[F]});
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5e3)}
+function png(){draw();$('cv').toBlob(async b=>{try{await give(`readingrecap-${S.month}.png`,b,true);$('msg').textContent='Your card is ready. If nothing was saved, press and hold the card to save it.'}catch(e){$('msg').textContent=e?.name==='AbortError'?'Save cancelled.':'The image was not saved. Try again.'}},'image/png')}
+async function tpl(){const c='Title,Author,Started,Finished,Days Read\r\nExample finished book,Author name,2026-12-01,2026-12-05,5\r\nExample book I am still reading,Author name,2026-12-20,,3\r\n';
+ try{await give('readingrecap-template.csv',new Blob(['\uFEFF'+c],{type:'text/csv'}));$('note').textContent='Replace the two example rows with your books, save as CSV, then import it. Write dates as year-month-day, such as 2026-12-05.'}catch{$('note').textContent='The template was not saved. Try again.'}}
+const start=d=>{let v=d&&d.S;if(!v)try{v=JSON.parse(localStorage.getItem(KEY))}catch{}S=v&&v.books?v:sample();form();draw();
+ Promise.all(['88px Bevan','40px "Special Elite"','700 27px "Archivo Narrow"'].map(f=>document.fonts.load(f))).then(draw,()=>{})};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
