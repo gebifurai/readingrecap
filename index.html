@@ -15,6 +15,13 @@ button,input,select{font:inherit;font-size:16px;color:inherit;min-height:44px;bo
 button{width:auto;cursor:pointer}.go{background:var(--go);color:var(--on);border-color:transparent;font-weight:700}
 :focus-visible{outline:3px solid var(--go);outline-offset:2px}.mut{color:var(--mut);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 label{display:grid;gap:3px;font-size:15px;color:var(--mut)}label>*{color:var(--ink)}
+/* one look for every dropdown and date box: browsers, above all Safari on iPhone and iPad, size and style these differently */
+input:not([type=checkbox]),select{height:44px;margin:0;max-width:100%}
+select,input[type=date]{-webkit-appearance:none;appearance:none;display:block;padding-right:40px;text-align:left;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%233b1420' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+.dt{position:relative;display:block}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+input::-webkit-calendar-picker-indicator{position:absolute;right:0;top:0;width:44px;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+@supports(-webkit-touch-callout:none){.dt.none::after{content:"Choose date";position:absolute;left:13px;top:0;line-height:44px;color:var(--mut);pointer-events:none}} /* iPhone and iPad leave empty dates blank */
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <style>
@@ -101,7 +108,7 @@ function draw(){const c=T[S.theme],R=calc(),ink='#332a26',rd=c.ink;g.setTransfor
 // ---------- form ----------
 const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const info=b=>{const x=wrong(b);if(x)return x;if(!b.t)return'Add a title and dates';if(!b.s&&!b.e&&b.d==='')return'Add the dates you read it';const p=part(b);return p?`${p.n} ${p.n===1?'day':'days'}${p.still?', still reading':''}`:`Not on this card: no dates in ${mname()}`};
-function list(){$('list').innerHTML=S.books.map((b,i)=>`<div class="bk ${part(b)?'':'off'}" data-i="${i}"><div class="two"><label>Title<input id="t${i}" data-k="t" value="${esc(b.t)}" maxlength="120"></label><label>Author<input id="a${i}" data-k="a" value="${esc(b.a)}" maxlength="80"></label></div><div class="dates"><label>First day<input type="date" id="s${i}" data-k="s" max="${TODAY()}" value="${esc(b.s)}"></label><label>Last day read<input type="date" id="e${i}" data-k="e" max="${TODAY()}" value="${esc(b.e)}"></label><label>Days, if you skipped some<input type="number" min="0" max="999" id="d${i}" data-k="d" value="${esc(b.d)}"></label></div><div class="row" style="justify-content:space-between"><label class="chk"><input type="checkbox" id="f${i}" data-k="f" ${b.f?'checked':''}>Finished</label><span class="mut" data-info>${info(b)}</span><button data-del="${i}" aria-label="Remove ${esc(b.t||'book')}">Remove</button></div></div>`).join('')}
+function list(){$('list').innerHTML=S.books.map((b,i)=>`<div class="bk ${part(b)?'':'off'}" data-i="${i}"><div class="two"><label>Title<input id="t${i}" data-k="t" value="${esc(b.t)}" maxlength="120"></label><label>Author<input id="a${i}" data-k="a" value="${esc(b.a)}" maxlength="80"></label></div><div class="dates"><label>First day<span class="dt ${b.s?'':'none'}"><input type="date" id="s${i}" data-k="s" max="${TODAY()}" value="${esc(b.s)}"></span></label><label>Last day read<span class="dt ${b.e?'':'none'}"><input type="date" id="e${i}" data-k="e" max="${TODAY()}" value="${esc(b.e)}"></span></label><label>Days, if you skipped some<input type="number" min="0" max="999" id="d${i}" data-k="d" value="${esc(b.d)}"></label></div><div class="row" style="justify-content:space-between"><label class="chk"><input type="checkbox" id="f${i}" data-k="f" ${b.f?'checked':''}>Finished</label><span class="mut" data-info>${info(b)}</span><button data-del="${i}" aria-label="Remove ${esc(b.t||'book')}">Remove</button></div></div>`).join('')}
 const MON=[...Array(12)].map((_,i)=>new Date(2020,i,1).toLocaleDateString('en-GB',{month:'long'}));
 function months(){const now=TODAY(),Y=+now.slice(0,4),M=+now.slice(5,7);if(!/^\d{4}-\d\d$/.test(S.month)||S.month>now.slice(0,7))S.month=now.slice(0,7);const[y,m]=S.month.split('-').map(Number),o=(v,t,c)=>`<option value="${v}"${v===c?' selected':''}>${t}</option>`;
  $('yr').innerHTML=[...Array(11)].map((_,i)=>o(Y-i,Y-i,y)).join('');$('mon').innerHTML=MON.slice(0,y===Y?M:12).map((t,i)=>o(i+1,t,m)).join('')}
@@ -111,7 +118,7 @@ const all=()=>{form();draw();save()};
 for(const k of['member','total'])$(k).addEventListener('input',e=>{S[k]=e.target.value;draw();save()});
 for(const k of['mon','yr'])$(k).addEventListener('change',setMonth);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)months()}); // a new month appears if the page stayed open
-$('list').addEventListener('input',e=>{const c=e.target.closest('.bk'),k=e.target.dataset.k;if(!c||!k)return;const b=S.books[c.dataset.i];b[k]=k==='f'?e.target.checked:e.target.value;c.querySelector('[data-info]').textContent=info(b);c.classList.toggle('off',!part(b));draw();save()});
+$('list').addEventListener('input',e=>{const c=e.target.closest('.bk'),k=e.target.dataset.k;if(!c||!k)return;const b=S.books[c.dataset.i];b[k]=k==='f'?e.target.checked:e.target.value;c.querySelector('[data-info]').textContent=info(b);e.target.closest('.dt')?.classList.toggle('none',!e.target.value);c.classList.toggle('off',!part(b));draw();save()});
 const keep=()=>{old=JSON.stringify(S);$('undo').hidden=false};
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.t){S.theme=d.t;all()}else if(d.del){keep();S.books.splice(+d.del,1);if(!S.books.length)S.books=[blank()];all()}
